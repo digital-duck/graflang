@@ -33,7 +33,7 @@ resources:
   parts:
     analyze: ./analyze/analyze.graph.yaml              # the spec -> a build plan; self-healing (error exit `vague`)
     build: ./build/build.graph.yaml                    # a loop over the plan's tasks: write, merge, run it, fix
-    appraise: ./appraise/appraise.graph.yaml          # run the demo, judge the output against the quality bars, rework
+    appraise: ./appraise/appraise.graph.yaml           # run the demo, judge the output against the quality bars, rework
     finish: ./finish/finish.graph.yaml                 # document, and optionally check closure
 
 steps:
