@@ -7,10 +7,11 @@ this context:
     type       the node type                       "RUN", "GENERATE", ...
     risky      true for EMIT, QUERY and `risky: true`
     needs      the node's `config.needs`, a list of capability names you choose ("network", "fs_write", "shell", ...)
-    executor   "http", "subprocess", "python", or "" (a SOLVE's `backend` counts)
-    host       the host of an http RUN, else ""
+    executor   "http", "mcp", "subprocess", "python", or "" (a SOLVE's `backend` counts)
+    host       the host of an http RUN, or of an mcp RUN's `url` server, else ""
+    tool       the tool an mcp RUN calls, else ""
 
-so a policy can say "nothing may need `shell`", "an http RUN may only call these hosts" or "a node that needs a capability must be
+so a policy can say "nothing may need `shell`", "an http RUN may only call these hosts", "no mcp RUN may call `write_file`" or "a node that needs a capability must be
 risky (and so sits behind a GUARD)". It is the static counterpart of a GUARD, which asks the same engine at run time.
 """
 from __future__ import annotations
@@ -47,8 +48,12 @@ def _backend_executor(backend: Any) -> str:
 def node_context(node: Dict) -> Dict[str, Any]:
     cfg = node.get("config", {})
     executor = cfg.get("executor") or _backend_executor(cfg.get("backend"))
+    mcp = cfg.get("mcp") if executor == "mcp" and isinstance(cfg.get("mcp"), dict) else {}
+    server = mcp.get("server") if isinstance(mcp.get("server"), dict) else {}
+    url = cfg.get("url", "") if executor == "http" else server.get("url", "")
     return {"type": node["type"], "risky": _risky(node), "needs": [str(x) for x in cfg.get("needs", [])], "executor": executor,
-            "host": (urlparse(cfg.get("url", "")).hostname or "") if executor == "http" else ""}
+            "host": (urlparse(str(url or "")).hostname or "") if executor in ("http", "mcp") else "",
+            "tool": str(mcp.get("tool", ""))}
 
 
 def capability_errors(graph_data: Dict[str, Any], resolver: ResourceResolver) -> List[str]:

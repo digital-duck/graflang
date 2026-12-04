@@ -434,7 +434,7 @@ An organisation can write down what its workflows may contain, in Cedar, and hav
 workflow: {name: report, policy: policies.capabilities, inputs: [...], outputs: [...]}
 ```
 
-For every node (LOOP and BATCH bodies too) Cedar is asked whether `Workflow::"report"` may do `Action::"run_node"` on `Node::"<id>"`, with the context `type`, `risky`, `needs` (the node's `config.needs`, a list of capability names you choose, such as `network`, `fs_write`, `shell`), `executor` and `host` (of an http `RUN`). `graphlang/policies/capabilities.cedar` is a worked example: a node that needs a capability must be marked `risky` (so it sits behind a `GUARD`), nothing may need `shell`, and an http `RUN` may only call named hosts. A `GUARD` asks the same engine at run time.
+For every node (LOOP and BATCH bodies too) Cedar is asked whether `Workflow::"report"` may do `Action::"run_node"` on `Node::"<id>"`, with the context `type`, `risky`, `needs` (the node's `config.needs`, a list of capability names you choose, such as `network`, `fs_write`, `shell`), `executor`, `host` (of an http `RUN`, or of an mcp `RUN`'s `url` server) and `tool` (the tool an mcp `RUN` calls). `graphlang/policies/capabilities.cedar` is a worked example: a node that needs a capability must be marked `risky` (so it sits behind a `GUARD`), nothing may need `shell`, and an http `RUN` may only call named hosts. A `GUARD` asks the same engine at run time.
 
 ## What the executors do not confine
 
@@ -504,8 +504,25 @@ limits: {max_steps: 200, wall_time_s: 300}
 | `subprocess` | runs a program that reads JSON on stdin | the same as `SOLVE` with `backend: subprocess` |
 | `python` | runs code in a Python kernel | the same as `SOLVE` with `backend: jupyter` |
 | `http` | posts `{"inputs": {...}}` as JSON to `url`, reads JSON back | `url`, `allow_hosts` (required), `method`, `headers`, `timeout`, `out_type`, `on_error` |
+| `mcp` | calls one tool on an MCP server, the inputs as its arguments (needs `pip install "graflang[mcp]"`) | `mcp: {server, tool}` (required), `allow_hosts` (required for a `url` server), `timeout`, `out_type`, `on_error` |
 
 An http answer is `{"result": value}` or the value itself, or `{"error": {"code": "...", "message": "...", "retryable": true}}`. A 5xx, a 429 or `retryable: true` counts as a transient failure, so `phases: {exec: {retry: {max: 3, on: [transient]}}}` tries again; any other error is permanent. The host must be in `allow_hosts`, and redirects are not followed.
+
+An mcp `RUN` names its server inline, as one entry of the `mcpServers` JSON that Claude Code and Claude Desktop use, and the one tool it calls:
+
+```yaml
+- id: read_notes
+  type: RUN
+  ports: [trigger, complete, in_path, out_text]
+  config:
+    executor: mcp
+    mcp:
+      server: {command: npx, args: [-y, "@modelcontextprotocol/server-filesystem", /data]}   # or {url: https://..., headers: {...}}
+      tool: read_text_file
+    out_type: TEXT
+```
+
+Each `in_<name>` port is the tool's argument `name`. The tool's structured output is the value (`{"result": v}` is unwrapped), else its text, parsed as JSON unless `out_type` is `TEXT`. A tool that reports an error fails the node; a timeout or a dropped connection is transient (retried by `on: [transient]`); a server that will not start or a tool it does not have is permanent. `${VAR}` in the server spec is filled from the environment, so a token stays out of the graph file. Nodes with the same `server` share one server process for the run, and it is stopped when the run ends. A server reached by `url` must have its host in `allow_hosts`, and the MCP SDK follows a redirect only on the same origin. A stdio server is a program you run with your privileges, like a `subprocess` node. `mcp` is a code key: a `MUTATE` can never change which server or tool a node calls.
 
 ## QUERY, EMIT and OBSERVE: the world outside the graph
 

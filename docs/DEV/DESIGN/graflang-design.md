@@ -140,7 +140,7 @@ Priority: **P0** blocks the mission (SPL upgrade, practical orchestration), **P1
 | G3 typed ports | **Resolved** | E2, §10 R1 |
 | G4 parallelism | **Resolved**, opt-in (`--workers`, `BATCH`) | E5, §10 R3 |
 | G5 authoring | **Resolved**: compact `steps:` form, `graf expand`, and the app's Create page that writes a graph from a description | E3, §14 |
-| G6 executors | **Resolved** for subprocess, python and http (`RUN`); `mcp` and `wasm` are out for now | E4 |
+| G6 executors | **Resolved** for subprocess, python, http and mcp (`RUN`; mcp through dd-mcp, `graflang[mcp]`); `wasm` is out for now | E4 |
 | G7 stub node types | **Closed 2026-11-03.** `RECOVER`, `QUERY`, `EMIT` and `OBSERVE` are real (`grafr/outside.py`) | Appendix B |
 | G8 bindings | **Resolved** (`--bind`) | E6 |
 | G9 `grafc/cedar` | **Decided: leave it alone**; its 7 test failures stay known | §12 decision 3 |
@@ -369,7 +369,8 @@ Persistent MUTATE across loop iterations (G14), optional Rust/WASM packaging, zi
   - **R3 (done).**
     - E5: `JOIN` with `in_*` ports bundles them into an object (`@in_args.name`; expressions also take `@list[i]`); opt-in concurrency (`--workers N` / `limits.concurrency`; waves of released nodes, results applied in token order; every shipped graph gives the same result with 4 workers as with 1); the `BATCH` node (a subgraph over a list, `collect`, `concurrency`, `max_items`).
     - E4: the `RUN` node (`grafr/run_node.py`), `executor: subprocess | python | http`, one contract (named JSON in, one typed result out, `on_error`, timeout); http requires `allow_hosts`, refuses redirects, reads `{result}` or `{error: {code, message, retryable}}`, and a retryable error is a transient failure for `phases.exec.retry`; `executor`, `url`, `allow_hosts`, `headers`, `method` are code keys a MUTATE can never set.
-    - Not yet: the `mcp` and `wasm` executors, and a thin-adapter kit for new languages.
+    - `executor: mcp` (through dd-mcp): `mcp: {server, tool}` with the server inline as an `mcpServers` entry; nodes with the same server share one process per run; a `url` server needs `allow_hosts`; `mcp` is a code key; policies see `executor: "mcp"`, `host` and `tool`.
+    - Not yet: the `wasm` executor, and a thin-adapter kit for new languages.
   - **R2 (done).**
     - E7: **`spl2graph` stays in SPL.py**, not graflang (owner rule: graflang does not depend on SPL.py, except that it may emit `.spl` and run `.spl` through `procedure_ref`, as `cookbook/code_pipeline` does). Of 274 workflow files in the SPL.py cookbooks, 265 lift and pass `graf validate` (197 before the fixes). A CREATE FUNCTION body becomes the GENERATE prompt; a Python tool call (`CREATE TOOL_API`, a sibling `tools.py`, or a built-in) becomes a `kernel` SOLVE carrying the tool's source (1435 tool calls carry their source, 158 stay name-only). Examples: `cookbook/chain_of_thought`, `cookbook/lifted_tool`. Of the 9 files that still do not lift (survey of 2026-10-30), none is a lifter fault: 3 are directories named `.spl`, 2 are rejected by SPL.py's own parser, 1 is a rendering copy whose branches name procedures that exist nowhere, 1 reads a Sage kernel's hidden `_spl_solve_result`, and the WHILE-with-tool case is now lifted (266 of 274 workflows pass).
     - E3 compact form (`steps:`, `grafr/compact.py`, expanded inside `load_graph`; `graf expand FILE` prints the long form): kinds generate, solve, assert, evaluate, guard, fork, join, output, use and `node` as the escape hatch; control inferred from order and `on:`; literals become input defaults. A `loop` step carries its own `steps:` body (`$loop.<name>` reads the loop's inputs and state; loops nest; done 2026-10-30).
@@ -595,7 +596,7 @@ The basic functionality is in place (see the status note at the top). This list 
 
 ### Deliberately out for now
 
-16. The `mcp` and WASM executors, and a thin-adapter kit for new languages.
+16. The WASM executor, and a thin-adapter kit for new languages. (`mcp` is done: `RUN executor: mcp`.)
 17. Editor: drag-to-connect on the canvas; editing compact `steps:` and `elaborate:` files (they are edited as text); a login (the app is local-only by design).
 18. A price table for `max_cost_usd` (adapters that report no cost make the budget fail loudly instead).
 19. The hand-written Cedar compiler (`grafc/cedar`): its 7 known test failures stay. Filesystem and network limits for kernel nodes, and a WASM sandbox.

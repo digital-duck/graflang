@@ -46,6 +46,7 @@ from .output import RunOutput
 from .parts import PartError, _interface, _load_part, _expand_use, flatten_parts, part_file
 from .ports import apply_input_types, check_value, normalize_ports
 from .resolver import ResourceResolver
+from .mcp_servers import McpServers
 from .run_node import run_run
 from .solve_backend import CODE_KEYS, code_keys_in, run_backend
 from .topology import invariants
@@ -187,6 +188,7 @@ class GraphLangRuntime:
             self.parts_calls = int(graph_data.get("_parts_calls", 0))      # model calls the parts used so far could make, for the cap
             self.node_output = node_output              # --save-nodes: where each node's outputs are written
             self.kernels = KernelPool(kernel_name, str(self.resolver.base_dir.resolve()))               # kernel SOLVE nodes' Python kernels, closed when the run ends
+            self.mcp = McpServers()                         # `RUN executor: mcp` servers, started when first needed, closed when the run ends
             self.on_node = on_node                      # called with {node, type, step, ms, route, outputs} as each node finishes (streaming progress)
             self.effects = (getattr(self.llm, "name", "") != "mock") if effects is None else bool(effects)   # EMIT really sends only when true; a dry run (mock) reports instead
         else:
@@ -198,6 +200,7 @@ class GraphLangRuntime:
             self.answers, self.ask, self.answered_by = _parent.answers, _parent.ask, _parent.answered_by
             self.node_output = _parent.node_output
             self.kernels = _parent.kernels
+            self.mcp = _parent.mcp
             self.effects = _parent.effects
             self.on_node = _parent.on_node
         self.mutated = False                            # a MUTATE changed this runtime's graph (a LOOP can carry it on)
@@ -251,6 +254,7 @@ class GraphLangRuntime:
             raise
         finally:
             self.kernels.close()                    # also on Ctrl-C: no kernel outlives its run
+            self.mcp.close()                        # nor an MCP server
         log_event(_log, "run.end", workflow=wf, steps=self.steps, outputs=sorted(outputs),
                   reached_output=bool(outputs), mutations=self.budget.mutations,
                   ms=round((time.perf_counter() - started) * 1000))
@@ -326,6 +330,7 @@ class GraphLangRuntime:
             self._drain(queue)
         finally:
             self.kernels.close()
+            self.mcp.close()
         return self.outputs
 
     def _execute(self, inputs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -541,7 +546,7 @@ class GraphLangRuntime:
         if node_type == "MUTATE":
             return self._run_mutate(node_data, in_data)
         if node_type == "RUN":
-            run = lambda data: run_run(node_data, data, self.resolver, self.kernels)
+            run = lambda data: run_run(node_data, data, self.resolver, self.kernels, self.mcp)
         elif node_type == "SOLVE" and node_data.get("config", {}).get("backend"):
             run = lambda data: run_backend(node_data, data, self.resolver, self.kernels)
         else:
