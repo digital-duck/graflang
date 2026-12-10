@@ -1,1 +1,0 @@
-"""Streamlit translation chatbot."""

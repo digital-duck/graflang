@@ -42,7 +42,7 @@ A workflow runs as tokens passing through typed nodes. Each node type plays one 
 - **`SOLVE` / `ASSERT`** — deterministic agents: an expression, a persistent Python kernel, or any program run as a subprocess (SymPy, Z3, Lean, a Rust binary), read through a declared parser
 - **`FORK` / `JOIN`** — explicit fan-out and barrier (parallelism without race conditions)
 - **`LOOP`** — cyclic control flow (test-gated retry)
-- **`MUTATE`** — the self-revising operator (LLM outputs validated graph deltas)
+- **`MUTATE`** — the self-revising operator (LLM outputs validated graph deltas); see [`cookbook/assembler`](cookbook/assembler) (a model adds a recipe to the running graph, under a Cedar policy) and the delta schema `graphlang/schema/graph_delta.schema.json`
 - **`GUARD`** — policy checkpoints backed by Cedar
 
 ### 2. Three-Tier Composition
@@ -54,7 +54,7 @@ Keep the topology clean while preserving the full expressive power of SPL:
 
 ### 3. Policy-Grounded Safety
 Safety isn't an afterthought. [Cedar](https://www.cedarpolicy.com/) policies are first-class topological constructs (`GUARD` nodes) that are:
-- Evaluated at runtime (dynamic, hot-reloadable)
+- Evaluated at runtime, by the official Cedar engine (`cedarpy`); any evaluation error denies
 
 The LLM can propose mutations, but only those that pass the Cedar policy check are applied.
 
@@ -199,6 +199,7 @@ GraphLang takes SPL's proven semantics and gives them a **topological execution 
 - [x] `graf vis`: read a workflow as a graph (control flow first, data edges on demand, loops that collapse to one box)
 - [x] App: `graf vis --edit` has Create (describe an app in chat), Edit (buttons or chat; validated, comments kept, undoable), Settings (provider, model, API keys) and Import/Export pages, working in `~/.graflang/` or `--src-dir` (`pip install 'graflang[edit]'`). Not yet: drag-to-connect.
 - [x] Create from a description (`graf create`), `graf describe`, recipe search (Browse page)
+- [ ] `graf compile --lang rust`: today an experimental stub (the generated project denies every `GUARD`; Cedar policies are copied, not compiled)
 - [ ] Drag-to-connect on the canvas in the app
 - [x] SPL recipes as graphs: `spl2graph` (in SPL.py) lifts 265 of 274 cookbook workflows; `graf compile --lang spl` goes back
 - [x] The 47 solver recipes of SPL.py migrated and run with a real model (`cookbook_solvers/`)

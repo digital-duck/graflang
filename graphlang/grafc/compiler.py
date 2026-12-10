@@ -6,7 +6,6 @@ from typing import Dict, Any, List
 from ..grafr.runtime import load_graph
 from .analyzer import GraphAnalyzer
 from .optimizer import GraphOptimizer
-from .cedar_compiler import CedarCompiler
 
 class GraphLangCompiler:
     """Compiles GraphLang workflows to Rust."""
@@ -27,7 +26,6 @@ class GraphLangCompiler:
         self.resources: Dict = {}
         self.analysis: Dict = None
         self.optimizations: List = []
-        self.compiled_policies: Dict = {}
         self.rust_code: Dict = {}
     
     def load_graph(self):
@@ -67,16 +65,6 @@ class GraphLangCompiler:
         # Apply optimizations to graph_data
         self.graph_data = optimizer.get_optimized_graph()
     
-    def compile_policies(self):
-        """Compile Cedar policies to Rust."""
-        if 'policies' not in self.resources:
-            return
-        
-        cedar_compiler = CedarCompiler()
-        for policy_name, policy_data in self.resources['policies'].items():
-            rust_code = cedar_compiler.compile(policy_data['content'])
-            self.compiled_policies[policy_name] = rust_code
-    
     def generate_rust(self):
         """Generate Rust code from the Graph IR."""
         try:
@@ -87,7 +75,6 @@ class GraphLangCompiler:
             graph_data=self.graph_data,
             resources=self.resources,
             analysis=self.analysis,
-            compiled_policies=self.compiled_policies,
         )
         self.rust_code = codegen.generate()
     

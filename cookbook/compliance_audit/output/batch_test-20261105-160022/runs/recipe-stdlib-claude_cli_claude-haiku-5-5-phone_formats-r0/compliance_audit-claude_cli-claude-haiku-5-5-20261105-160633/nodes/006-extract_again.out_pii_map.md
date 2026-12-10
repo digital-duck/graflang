@@ -1,1 +1,0 @@
-{"entities": [{"type": "PHONE", "masked": true}, {"type": "PHONE", "masked": true}, {"type": "PHONE", "masked": true}, {"type": "PHONE", "masked": true}, {"type": "PHONE", "masked": true}, {"type": "NAME", "masked": true}]}

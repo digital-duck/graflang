@@ -1,1 +1,0 @@
-{"entities": [{"type": "NAME", "masked": true}, {"type": "SSN", "masked": false}]}

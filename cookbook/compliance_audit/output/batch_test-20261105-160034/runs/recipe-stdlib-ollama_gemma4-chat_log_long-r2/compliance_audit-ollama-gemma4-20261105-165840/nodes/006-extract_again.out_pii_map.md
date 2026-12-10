@@ -1,1 +1,0 @@
-{"entities": [{"type": "NAME", "masked": true}, {"type": "EMAIL", "masked": true}, {"type": "NAME", "masked": true}, {"type": "OTHER", "masked": false}, {"type": "ADDRESS", "masked": true}, {"type": "PHONE", "masked": true}, {"type": "ADDRESS", "masked": true}]}

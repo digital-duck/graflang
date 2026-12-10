@@ -1,1 +1,0 @@
-{"entities": [{"type": "CCN", "masked": true}, {"type": "NAME", "masked": true}, {"type": "PHONE", "masked": true}]}

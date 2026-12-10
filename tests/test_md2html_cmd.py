@@ -1,4 +1,7 @@
+import pytest
 from click.testing import CliRunner
+
+pytest.importorskip("dd_format", reason="`graf util md2html` lives in dd-format (the `format` extra)")
 
 from graphlang.cli import main
 

@@ -1,1 +1,0 @@
-{"compliant": false, "violated": ["R1", "R3", "R8"], "facts": {"is_external": true}}

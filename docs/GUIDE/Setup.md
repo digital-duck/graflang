@@ -59,7 +59,7 @@ pytest
 
 `graf run` uses the default model, `claude_cli` with `claude-sonnet-5-5`, so the `claude` command-line tool must work; this workflow makes three short calls. Seeing `✓ Workflow completed` means the runtime, schema validation and Cedar import all work.
 
-`pytest` has known failures: `tests/test_cedar_compiler.py` and `tests/test_policy_slicer.py` test the hand-written Cedar compiler in `grafc/cedar/`, which is unfinished (gap #18 in the design notes; see `docs/DEV/readme.md`). Everything else should pass.
+`pytest` should pass in full (offline, no API keys needed). The hand-written Cedar compiler and its tests were deleted (gap #18); policy checks use the official engine (`cedarpy`).
 
 ## Try the whole cookbook
 

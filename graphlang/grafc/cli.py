@@ -238,9 +238,6 @@ def _compile_rust(graph_path: Path, output, optimize: bool, dry_run: bool) -> No
         if optimize:
             compiler.optimize()
 
-        progress.update(task, description="Compiling Cedar policies...")
-        compiler.compile_policies()
-
         progress.update(task, description="Generating Rust code...")
         try:
             compiler.generate_rust()

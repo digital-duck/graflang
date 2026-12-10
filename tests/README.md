@@ -35,7 +35,7 @@ Use a call budget when a real test runs a loop (see `limits.max_llm_calls` in th
 ## Other things to know
 
 - Run with the `graf` environment's Python (`python -m pytest`): the system Python lacks `zinet`.
-- 7 tests fail today and are known: `test_cedar_compiler.py` (6) and `test_policy_slicer.py::test_slice_by_context_keys` (1), in the hand-written Cedar compiler that is left alone.
+- No test fails today. The hand-written Cedar compiler and its tests were deleted (gap #18); GUARD and MUTATE use the official engine (`cedarpy`).
 - Some tests skip when something is not installed: Streamlit (editor app), a Docker daemon with `python:3.12-slim` (real container tests), SPL.py (lifting and the PocketFlow corpus), Node 22.18+ (`ts_verify`).
 - One file: `pytest tests/test_parts.py -q`; one test: `pytest tests/test_parts.py::test_name -q`.
 - `docs/DEV/DESIGN/graflang-verify.md` maps every feature to its test file and gives the manual checks.

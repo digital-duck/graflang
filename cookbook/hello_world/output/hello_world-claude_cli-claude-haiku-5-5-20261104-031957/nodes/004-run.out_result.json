@@ -1,5 +1,0 @@
-{
-  "program": "print(\"Hello, GraphLang!\")\n",
-  "output": "Hello, GraphLang!",
-  "ran": true
-}

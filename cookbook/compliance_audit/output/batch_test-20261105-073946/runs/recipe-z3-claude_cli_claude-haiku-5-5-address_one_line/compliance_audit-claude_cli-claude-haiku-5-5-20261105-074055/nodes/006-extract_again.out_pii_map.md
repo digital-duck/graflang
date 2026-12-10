@@ -1,1 +1,0 @@
-{"entities": [{"type": "ADDRESS", "masked": true}, {"type": "OTHER", "masked": false}]}

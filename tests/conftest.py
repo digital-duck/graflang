@@ -12,6 +12,18 @@ def pytest_configure(config):
         raise pytest.UsageError("-m is not used in this repo; choose tests with --mode no-llm|llm|all")
 
 
+PROVIDER_KEYS = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
+
+
+@pytest.fixture(autouse=True)
+def offline_without_provider_keys(request, monkeypatch):
+    """The offline mode must stay offline: a key in the developer's shell would make a recipe that falls back to the environment (`tool_embeddings`) call the real,
+    billed API, and its answer differs in every run. Real-model tests (`--mode llm`) keep the environment."""
+    if request.config.getoption("--mode") == "no-llm":
+        for key in PROVIDER_KEYS:
+            monkeypatch.delenv(key, raising=False)
+
+
 def pytest_report_header(config):
     return f"graflang test mode: {config.getoption('--mode')} (--mode llm runs the real-model tests, --mode all both)"
 

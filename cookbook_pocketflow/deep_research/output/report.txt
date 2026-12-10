@@ -1,4 +1,0 @@
-[Mock LLM response from mock for prompt: Write a concise, well-structured research report on the following topic: Recent advances in quantum error correction
-
-Use these accumulated research notes as your source material: [Mock LLM response from mock for prompt: Merge the following research notes into one coherent, organized collection.
-Rem...]

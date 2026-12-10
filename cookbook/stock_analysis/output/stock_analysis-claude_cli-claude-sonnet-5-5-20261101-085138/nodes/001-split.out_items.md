@@ -1,1 +1,0 @@
-["AAPL", "META", "GOOG", "CRM"]

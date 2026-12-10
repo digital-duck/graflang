@@ -9,7 +9,7 @@ graphlang/
   schema/      graflang-ir.json (node/edge schema), graph_delta.schema.json (MUTATE deltas)
   policies/    shared Cedar policies: graph_safety.cedar, mutation_safety.cedar
   grafr/       the dynamic interpreter (runtime, executors, CLI)
-  grafc/       the compiler (mostly a stub; hand-written Cedar compiler, Rust codegen)
+  grafc/       the compiler (mostly a stub; experimental Rust codegen, SPL and PocketFlow emitters)
   grafv/       `graf vis`: workflow -> networkx model and a style; the engines are zinet's (`zinet.vis`)
 cookbook/      example graphs, plus cookbook_catalog.yaml (every recipe) and run_all.py (batch runner)
 cookbook_pocketflow/  cookbook_solvers/   recipes lifted from SPL.py with `spl3 util spl2graph`
@@ -27,7 +27,7 @@ pytest                                        # everything
 pytest tests/test_grafr_loop.py::test_name    # one test
 ```
 
-Tests use the `mock` adapter; none needs an LLM. Known failures: `tests/test_cedar_compiler.py` and `tests/test_policy_slicer.py` exercise the hand-written Cedar compiler in `grafc/cedar/` (gap #18). Do not treat them as regressions from other work, but do not hide them either.
+Tests use the `mock` adapter; none needs an LLM. The offline suite has no known failures; one that fails is a regression. Tests run without provider API keys (`tests/conftest.py`).
 
 ## grafr internals
 
@@ -56,7 +56,7 @@ Cedar skips a policy that errors, for example a `forbid` that reads a context at
 
 ## Open questions you will run into
 
-- **Cedar compiler in `grafc`**: repair the ~1,500-line hand-written one, or generate Rust that calls the official `cedar-policy` crate (gap #18, a decision for the owner).
+- **Cedar in the Rust target**: the hand-written Cedar compiler was deleted (gap #18). If `graf compile --lang rust` is to enforce policies, wire the official `cedar-policy` crate into the generated project.
 - **Semantics**: whether to document the departure from interaction-net rewriting (#7, #26), and review of the LOOP design (#28).
 - **Stubs**: PII detection (#30).
 

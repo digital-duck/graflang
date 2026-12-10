@@ -238,3 +238,13 @@ output/
 
 # trace logs a lifted recipe writes beside itself when it runs
 logs-spl/
+
+# run artifacts that were tracked by mistake (cleanup change graflang__repo-cleanup-and-cedar-removal)
+.spl/
+output-*/
+*.db
+!experiments/code_pipeline/results/*.db
+inventory_status.json
+payment_status.json
+shipping_status.json
+chain_of_thought_trace.md
