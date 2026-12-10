@@ -85,6 +85,8 @@ def test_a_deck_is_wrapped_in_the_template_with_an_outline_after_the_cover(proje
     assert doc.count('class="slide"') >= 10 and "{{SLIDES}}" not in doc and "<title>proj</title>" in doc
     assert doc.index("<h1>Proj</h1>") < doc.index('id="outline"') < doc.index("<h2>Slide 2</h2>")
     assert 'id="tocbtn"' in doc
+    for control in ("prev", "next", "count", "notesbtn", "fullbtn", "pdf"):        # the bottom bar
+        assert f'id="{control}"' in doc
 
 
 def test_active_content_is_removed_from_the_slides(project):

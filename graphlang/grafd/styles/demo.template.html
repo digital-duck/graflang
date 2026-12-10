@@ -61,22 +61,35 @@
   svg { max-width: 100%; height: auto; }
   svg text { font: 600 13px system-ui, sans-serif; }
   #bar { position: fixed; left: 0; top: 0; height: 4px; background: var(--blue); width: 0; transition: width .2s; z-index: 5; }
-  #nav { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 6; }
-  #nav button { font: 600 14px system-ui, sans-serif; min-width: 44px; padding: 6px 12px; border-radius: 8px; border: 1px solid #c9ced8;
-    background: #fff; color: var(--ink); cursor: pointer; }
-  #nav button:hover { background: #eef2fb; border-color: var(--blue); }
-  #nav button:disabled { opacity: .4; cursor: default; background: #fff; border-color: #c9ced8; }
-  #nav #pdf { margin-left: 10px; }
-  #nav #tocbtn { margin-right: 10px; }
-  #hud { position: fixed; right: 14px; bottom: 10px; font-size: 13px; color: #7d8696; z-index: 5; }
+  /* the bar along the bottom sits in the strip the deck leaves free (4.5vh); in full screen it hides after a few idle seconds */
+  #nav { position: fixed; left: 0; right: 0; bottom: 0; height: max(40px, 4.5vh); display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; padding: 0 16px; background: rgba(15, 22, 35, .9); color: #c3cbd9; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+    z-index: 6; transition: opacity .3s; }
+  #nav .hint { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #nav .hint b { color: #fbfbfa; font-weight: 600; }
+  #nav .ctl { display: flex; align-items: center; gap: 6px; flex: none; }
+  #nav #count { margin-right: 6px; font-variant-numeric: tabular-nums; }
+  #nav button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid #3a4a66; background: none; color: #fbfbfa; cursor: pointer; }
+  #nav button:hover { border-color: var(--blue); background: rgba(79, 141, 245, .16); }
+  #nav button:disabled { opacity: .35; cursor: default; background: none; border-color: #3a4a66; }
+  #nav button.on { border-color: var(--blue); background: rgba(79, 141, 245, .28); }
+  #nav #pdf { margin-left: 8px; }
+  body.idle #nav { opacity: 0; pointer-events: none; }
+  body.idle { cursor: none; }
+  @media (max-width: 760px) { #nav .hint { display: none; } #nav .ctl { margin-left: auto; } }
   .toc { columns: 3; column-gap: 3%; list-style: none; margin: 0; padding: 0; font-size: .8em; }
   .toc li { break-inside: avoid; margin: .22em 0; padding: .12em .3em; border-radius: 6px; cursor: pointer; display: flex; gap: .6em; }
   .toc li:hover { background: #eef2fb; }
   .toc .n { color: var(--blue); font-weight: 700; min-width: 1.6em; text-align: right; }
   .notes { display: none; }
   #notes-box { display: none; }
-  body.show-notes #notes-box { display: block; position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto;
-    background: #141a26; color: #d7deeb; padding: 14px 6vw; font-size: 17px; line-height: 1.5; z-index: 9; }
+  /* speaker notes: half the window wide, centred above the bar, a translucent warm tint so the slide shows through but the pane stands apart */
+  body.show-notes #notes-box { display: block; position: fixed; left: 50%; transform: translateX(-50%); width: 50vw; box-sizing: border-box;
+    bottom: calc(max(40px, 4.5vh) + 8px); max-height: 34vh; overflow: auto;
+    background: rgba(255, 244, 214, .86); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    border: 1px solid rgba(214, 170, 60, .55); border-radius: 10px; box-shadow: 0 6px 24px rgba(15, 22, 35, .22);
+    color: #2b2a26; padding: 14px 20px; font-size: 17px; line-height: 1.5; z-index: 9; }
+  @media (max-width: 760px) { body.show-notes #notes-box { width: calc(100vw - 16px); } }
   @page { size: 13.333in 7.5in; margin: 0; }
   @media print {
     html, body { background: #fff; height: auto; font-size: 24px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -84,21 +97,24 @@
     .slide { display: flex !important; width: 13.333in; height: 7.5in; border-radius: 0; box-shadow: none; break-after: page; page-break-after: always; }
     .slide:last-child { break-after: auto; page-break-after: auto; }
     pre { font-size: .58em; }       /* the page is smaller than the screen: keep code lines inside their box */
-    #bar, #hud, #nav, .notes, #notes-box { display: none !important; }
+    #bar, #nav, .notes, #notes-box { display: none !important; }
   }
 </style>
 </head>
 <body data-title="{{TITLE}}">
 <div id="bar"></div>
 <div id="nav">
-  <button id="tocbtn" title="Outline (T)">TOC</button>
-  <button id="first" title="First slide (Home)">&lt;&lt;</button>
-  <button id="prev" title="Previous slide (←)">&lt;</button>
-  <button id="next" title="Next slide (→ or space)">&gt;</button>
-  <button id="last" title="Last slide (End)">&gt;&gt;</button>
-  <button id="pdf" title="Opens the print dialog: choose Save as PDF, landscape, margins None, and tick Background graphics">PDF</button>
+  <span class="hint"><b id="navtitle"></b> · ← → or space · Home/End · T outline · O overview · N notes · F full screen</span>
+  <span class="ctl">
+    <span id="count"></span>
+    <button id="prev" title="Previous slide (←)">Prev</button>
+    <button id="next" title="Next slide (→ or space)">Next</button>
+    <button id="tocbtn" title="Outline (T)">TOC</button>
+    <button id="notesbtn" title="Speaker notes (N)">Notes</button>
+    <button id="fullbtn" title="Full screen (F)">Full screen</button>
+    <button id="pdf" title="Opens the print dialog: choose Save as PDF, landscape, margins None, and tick Background graphics">PDF</button>
+  </span>
 </div>
-<div id="hud">← → or space · T outline · F fullscreen · N notes · O overview</div>
 <div class="deck" id="deck">
 {{SLIDES}}
 </div>
@@ -132,8 +148,9 @@
   function show(n) {
     i = Math.min(Math.max(n, 0), slides.length - 1);
     slides.forEach((s, k) => s.classList.toggle('on', k === i));
-    ['first', 'prev'].forEach(id => document.getElementById(id).disabled = i === 0);
-    ['next', 'last'].forEach(id => document.getElementById(id).disabled = i === slides.length - 1);
+    document.getElementById('prev').disabled = i === 0;
+    document.getElementById('next').disabled = i === slides.length - 1;
+    document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
     bar.style.width = ((i + 1) / slides.length * 100) + '%';
     history.replaceState(null, '', '#' + (i + 1));
     notesBox();
@@ -159,10 +176,39 @@
       show(i);
     }
   }
-  const go = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); if (!overview) f(); });
+  const go = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); if (!overview) f(); });
   const outline = Math.max(0, slides.findIndex(s => s.id === 'outline'));
-  go('tocbtn', () => show(outline)); go('first', () => show(0)); go('prev', () => show(i - 1)); go('next', () => show(i + 1)); go('last', () => show(slides.length - 1));
-  document.getElementById('pdf').addEventListener('click', () => { if (overview) toggleOverview(); window.print(); });
+  document.getElementById('navtitle').textContent = document.body.dataset.title;
+  function toggleNotes() {
+    document.body.classList.toggle('show-notes');
+    document.getElementById('notesbtn').classList.toggle('on', document.body.classList.contains('show-notes'));
+  }
+  function toggleFull() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  go('tocbtn', () => show(outline)); go('prev', () => show(i - 1)); go('next', () => show(i + 1));
+  document.getElementById('notesbtn').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); toggleNotes(); });
+  document.getElementById('fullbtn').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); toggleFull(); });
+  document.getElementById('pdf').addEventListener('click', e => { e.currentTarget.blur(); if (overview) toggleOverview(); window.print(); });
+  // in full screen the bar hides after 2.5 s without the pointer moving, and comes back when it moves
+  let idle;
+  function wake() {
+    document.body.classList.remove('idle');
+    clearTimeout(idle);
+    if (document.fullscreenElement) idle = setTimeout(() => document.body.classList.add('idle'), 2500);
+  }
+  ['mousemove', 'touchstart'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
+  document.addEventListener('fullscreenchange', () => {
+    document.getElementById('fullbtn').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    wake();
+  });
+  // a link to #N (from the address bar or another page) moves to that slide; a swipe moves one slide
+  addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10) - 1; if (n >= 0 && n !== i && !overview) show(n); });
+  let tx = null;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (tx === null || overview) return;
+    const d = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(d) > 40) show(i + (d < 0 ? 1 : -1));
+  });
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (!overview) show(i + 1); }
@@ -170,8 +216,8 @@
     else if (e.key === 't' || e.key === 'T') { if (!overview) show(outline); }
     else if (e.key === 'Home') show(0);
     else if (e.key === 'End') show(slides.length - 1);
-    else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-    else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+    else if (e.key === 'f' || e.key === 'F') toggleFull();
+    else if (e.key === 'n' || e.key === 'N') toggleNotes();
     else if (e.key === 'o' || e.key === 'O' || e.key === 'Escape' && overview) toggleOverview();
   });
   document.addEventListener('click', e => {

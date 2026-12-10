@@ -272,6 +272,12 @@ def cmd_mmd2img(mmd_files, fmt, out, out_dir, background, theme, width, height):
     mmdc = shutil.which("mmdc")
     mmdc_base = [mmdc] if mmdc else ["npx", "--yes", "@mermaid-js/mermaid-cli"]
 
+    # options differ between mmdc versions (12 removed --pdfFit and -w/-H), so ask the installed one
+    try:
+        mmdc_opts = subprocess.run(mmdc_base + ["--help"], capture_output=True, timeout=60).stdout.decode(errors="replace")
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        mmdc_opts = ""
+
     puppet_cfg = Path(tempfile.mktemp(suffix=".json"))
     puppet_cfg.write_text(json.dumps({"args": ["--no-sandbox"]}))
 
@@ -311,12 +317,17 @@ def cmd_mmd2img(mmd_files, fmt, out, out_dir, background, theme, width, height):
                 "--backgroundColor", background,
                 "--theme", theme,
             ]
-            if width is not None and fmt in ("png", "svg"):
-                args += ["-w", str(width)]
-            if height is not None and fmt in ("png", "svg"):
-                args += ["-H", str(height)]
-            if fmt == "pdf":
-                args.append("--pdfFit")  # one page sized to the diagram, not paginated A4
+            if fmt in ("png", "svg") and (width is not None or height is not None):
+                if "--width" in mmdc_opts:
+                    if width is not None:
+                        args += ["-w", str(width)]
+                    if height is not None:
+                        args += ["-H", str(height)]
+                else:
+                    # mmdc 12+ dropped -w/-H; --size caps the larger side instead
+                    args += ["--size", str(max(v for v in (width, height) if v is not None))]
+            if fmt == "pdf" and "--pdfFit" in mmdc_opts:
+                args.append("--pdfFit")  # older mmdc: one page sized to the diagram (mmdc 12+ fits by default)
             try:
                 r = subprocess.run(args, capture_output=True, timeout=60)
                 if r.returncode == 0:
