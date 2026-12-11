@@ -2,6 +2,7 @@
 warnings and, run next to its original in cookbook_pocketflow/ with its default inputs on the mock adapter, give the same outputs (the tools really run;
 the mock's placeholder answer names the prompt it was asked, so equal outputs mean equal prompts)."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -17,6 +18,16 @@ ROOT = Path(__file__).resolve().parents[1]
 V2, ORIGINALS = ROOT / "cookbook_pocketflow_v2", ROOT / "cookbook_pocketflow"
 FLAT = {d.name for d in (ROOT / "cookbook_pocketflow_v2").iterdir() if d.is_dir() and list(d.glob("*.graph.yaml")) and not any(c.is_dir() and list(c.glob("*.graph.yaml")) for c in d.iterdir())}   # ported with named steps, no composite (nothing to group)
 NAMES = sorted(d.name for d in V2.iterdir() if d.is_dir() and list(d.glob("*.graph.yaml")))
+
+
+STUBS = ROOT / "tests" / "stubs"
+INPUTS = {"heartbeat": {"interval_seconds": "0", "max_cycles": 2}}       # it sleeps `interval_seconds` between cycles: 60 s by default, in both runs
+
+
+@pytest.fixture(autouse=True)
+def no_live_web_search(monkeypatch):
+    """A kernel starts with this process's environment: a stub `ddgs` first on its path means `web_search` never reaches the network."""
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(p for p in (str(STUBS), os.environ.get("PYTHONPATH", "")) if p))
 
 
 def graph(base, name):
@@ -74,7 +85,7 @@ def test_the_layered_recipe_gives_the_original_s_outputs(name):
     def run(base):
         rt = GraphLangRuntime(load_graph(graph(base, name)), llm=make_llm("mock", None), verbose=False)
         try:
-            return scrub(rt.execute({}))
+            return scrub(rt.execute(dict(INPUTS.get(name, {}))))
         except Exception as e:                      # noqa: BLE001
             return f"{type(e).__name__}: {scrub(e)}"
     assert run(V2) == run(ORIGINALS)

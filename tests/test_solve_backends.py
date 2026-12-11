@@ -67,6 +67,16 @@ def test_a_kernel_node_computes_over_bound_values_and_returns_json():
 
 
 @needs_kernel
+def test_input_in_a_kernel_node_fails_at_once_like_a_closed_stdin():
+    """Nobody can type into a kernel node: `input()` raised after the node's whole timeout (60 s) before; now it is an EOFError a recipe can catch."""
+    import time
+    code = "try:\n    got = input('You: ')\nexcept EOFError:\n    got = 'exit'"
+    started = time.monotonic()
+    _, out = run([("s", {"backend": "kernel", "code": code, "result": "got"}, [])], {})
+    assert out == {"result": "exit"} and time.monotonic() - started < 30
+
+
+@needs_kernel
 def test_the_same_graph_gives_the_same_result_with_either_backend():
     inputs = {"values": [1, 2, 3], "expected": 6}
     ports = ["in_values", "in_expected"]

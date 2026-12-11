@@ -36,6 +36,12 @@ from typing import Any, Dict, Iterator, Optional
 CELL_LANGUAGE = "python"                  # the language of a kernel node's `code` and `result`: build_cell writes Python
 PYTHON_LANGUAGES = frozenset({"python", "ipython", "sage"})       # kernelspec `language` values that run Python source (Sage's is a superset)
 STARTUP_TIMEOUT = 60
+# Nobody can type into a kernel node: `input()` would wait for a reply that never comes, until the node's timeout. A closed stdin is what a
+# `subprocess` node sees, so `input()` raises EOFError at once (the recipes catch it and take their "no input" branch).
+NO_STDIN_CELL = (                                   # in the user namespace: ipykernel puts its own `input` into the builtins for every cell, so a builtins patch would not last
+    "def input(prompt=''):\n"
+    "    raise EOFError('a kernel node has no terminal to read from')\n"
+)
 # Kernels start one at a time in a process: jupyter_client names a kernel's sockets by checking which names are free, so two
 # kernels starting at once (threads running graphs side by side) can take the same ones and read each other's messages
 # ("Invalid Signature", "Kernel died"). Once started they run independently.
@@ -139,6 +145,7 @@ class KernelSession:
         except Exception as e:
             self.close()
             raise KernelError(f"could not start the {kernel_name!r} kernel: {e}") from None
+        self._run(NO_STDIN_CELL, STARTUP_TIMEOUT)
         if cwd:                                         # relative paths in a SOLVE's code are the graph's folder, as for `backend: subprocess`
             self._run(f"import os as __os; __os.chdir({str(cwd)!r})\n", STARTUP_TIMEOUT)
         if seed is not None:
@@ -151,7 +158,7 @@ class KernelSession:
 
     def _run(self, cell: str, timeout: float) -> str:
         """Execute `cell` and return its stdout. Raises KernelError on an exception or after `timeout` seconds."""
-        msg_id = self.kc.execute(cell, store_history=False)
+        msg_id = self.kc.execute(cell, store_history=False, allow_stdin=False)
         deadline = time.monotonic() + timeout
         stdout, failure = [], None
         while True:
